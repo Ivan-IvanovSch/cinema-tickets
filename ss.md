@@ -1,1 +1,0 @@
-https://github.com/Ivan-IvanovSch/cinema-tickets.git
