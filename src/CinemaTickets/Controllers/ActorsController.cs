@@ -36,30 +36,30 @@ namespace cinemaTickets.Controllers
         public async Task <IActionResult> Details(int id)
         {
             var actorDetails=await _service.GetById(id);
-            if (actorDetails == null) { return View("NotFound"); }
+            if (actorDetails == null) { return NotFound(); }
             return View(actorDetails);
         }
         public async Task<IActionResult>Edit (int id)
         {
             var actorDetails = await _service.GetById(id);
-            if (actorDetails == null) { return View("NotFound"); }
+            if (actorDetails == null) { return NotFound(); }
             return View(actorDetails);
         }
         
         [HttpPost]
-        public IActionResult Edit(int id,[Bind("Id,FullName,ProfilePictureURL,Bio")] Actor actor)
+        public async Task<IActionResult> Edit(int id,[Bind("Id,FullName,ProfilePictureURL,Bio")] Actor actor)
         {
             if (!ModelState.IsValid)
             {
                 return View(actor);
             }
-            _service.Update(id,actor);
+            await _service.Update(id,actor);
             return RedirectToAction("Index");
         }
         public async Task<IActionResult> Delete(int id)
         {
             var actorDetails = await _service.GetById(id);
-            if (actorDetails == null) { return View("NotFound"); }
+            if (actorDetails == null) { return NotFound(); }
             return View(actorDetails);
         }
         [HttpPost,ActionName("Delete")]

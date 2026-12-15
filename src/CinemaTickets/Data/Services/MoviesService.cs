@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace cinemaTickets.Data.Services
 {
-    public class MovieService:IMoviesService
+    public class MoviesService:IMoviesService
     {
         private readonly ApplicationDbContext _db;
-        public MovieService(ApplicationDbContext db)
+        public MoviesService(ApplicationDbContext db)
         {
             _db = db;
         }
@@ -15,17 +15,21 @@ namespace cinemaTickets.Data.Services
             var allMovies = await _db.Movies.Include(x => x.Cinema).ToListAsync();
             return allMovies;
         }
-        public void Add(Movie movie)
+        public async void Add(Movie movie)
         {
             _db.Movies.Add(movie);
-            _db.SaveChanges();
+            await _db.SaveChangesAsync();
         }
 
         public async Task Delete(int Id)
         {
             var movie = await _db.Movies.FirstOrDefaultAsync(n => n.Id == Id);
-            _db.Movies.Remove(movie);
-            await _db.SaveChangesAsync();
+
+            if(movie is not null)
+            {
+                _db.Movies.Remove(movie);
+                await _db.SaveChangesAsync();
+            }
         }
 
 

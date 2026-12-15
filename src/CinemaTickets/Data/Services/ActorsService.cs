@@ -15,17 +15,21 @@ namespace cinemaTickets.Data.Services
             var allActors = await _db.Actors.ToListAsync();
             return allActors;
         }
-        public void Add(Actor actor)
+        public async void Add(Actor actor)
         {
             _db.Actors.Add(actor);
-            _db.SaveChanges();
+            await _db.SaveChangesAsync();
         }
 
         public async Task Delete(int Id)
         {
             var actor=await _db.Actors.FirstOrDefaultAsync(n => n.Id==Id);
-            _db.Actors.Remove(actor);
-            await _db.SaveChangesAsync();
+
+            if(actor is not null)
+            {
+                _db.Actors.Remove(actor);
+                await _db.SaveChangesAsync();
+            }
         }
 
        

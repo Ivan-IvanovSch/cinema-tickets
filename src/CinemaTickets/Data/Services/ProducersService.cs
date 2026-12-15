@@ -15,20 +15,22 @@ namespace cinemaTickets.Data.Services
             var allProducers = await _db.Producers.ToListAsync();
             return allProducers;
         }
-        public void Add(Producer producer)
+        public async void Add(Producer producer)
         {
             _db.Producers.Add(producer);
-            _db.SaveChanges();
+            await _db.SaveChangesAsync();
         }
 
         public async Task Delete(int Id)
         {
-            var producer = await _db.Actors.FirstOrDefaultAsync(n => n.Id == Id);
-            _db.Actors.Remove(producer);
-            await _db.SaveChangesAsync();
+            var producer = await _db.Producers.FirstOrDefaultAsync(n => n.Id == Id);
+
+            if(producer is not null)
+            {
+                _db.Producers.Remove(producer);
+                await _db.SaveChangesAsync();
+            }
         }
-
-
 
         public async Task<Producer> GetById(int id)
         {

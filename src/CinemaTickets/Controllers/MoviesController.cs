@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
 
 namespace cinemaTickets.Controllers
 {
@@ -43,7 +44,11 @@ namespace cinemaTickets.Controllers
         public async Task<IActionResult> Details(int id)
         {
             var movieDetail = await _service.GetById(id);
-            return View(movieDetail);
+
+            if (movieDetail is not null)
+                return View(movieDetail);
+
+            return View("Index");
         }
 
         //GET: Movies/Create
