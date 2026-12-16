@@ -4,9 +4,12 @@
     ViewData["Title"] = "Movie details";
 }
 
-// THIS NEEDS ATTENTION
 
 <div class="row">
-    <h1>@Model.Cinema.ToString();</h1>
+    <button asp-action="Index">Back to movies</button>
+    <h1>@Model.Name</h1>
+    <h3>Category: @Model.MovieCategory</h3>
+    <h3>Producer: @Model.Producer</h3>
+    <h3>Description: @Model.Description</h3>
 </div>
 
