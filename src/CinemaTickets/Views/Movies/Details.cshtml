@@ -1,15 +1,42 @@
 @model Movie
-
 @{
     ViewData["Title"] = "Movie details";
 }
-
-
+<a class="btn btn-outline-secondary mb-3" asp-action="Index">Back to movies</a>
 <div class="row">
-    <button asp-action="Index">Back to movies</button>
-    <h1>@Model.Name</h1>
-    <h3>Category: @Model.MovieCategory</h3>
-    <h3>Producer: @Model.Producer</h3>
-    <h3>Description: @Model.Description</h3>
+    <div class="col-md-4">
+        <img src="@(Model.ImageURL ?? "/images/placeholder.png")" class="movie-poster" alt="@Model.Name" />
+    </div>
+    <div class="col-md-8">
+        <h1>@Model.Name</h1>
+        <p>@Model.Description</p>
+        <dl>
+            <dt>Category</dt><dd>@Model.MovieCategory</dd>
+            <dt>Cinema</dt><dd>@(Model.Cinema?.Name ?? "Unknown")</dd>
+            <dt>Producer</dt><dd>@(Model.Producer?.FullName ?? "Unknown")</dd>
+            <dt>Price</dt><dd>@(Model.Price?.ToString("F2") ?? "Unknown")</dd>
+            <dt>Starts</dt><dd>@Model.StartDate.ToString("dd MMM yyyy")</dd>
+            <dt>Ends</dt><dd>@Model.EndDate.ToString("dd MMM yyyy")</dd>
+            <dt>Actors</dt>
+            <dd>
+                @if (Model.Actors_Movies.Count == 0)
+                {
+                    <span>No actors listed.</span>
+                }
+                else
+                {
+                    <ul>
+                        @foreach (var link in Model.Actors_Movies)
+                        {
+                            <li>@(link.Actor?.FullName ?? "Unknown")</li>
+                        }
+                    </ul>
+                }
+            </dd>
+        </dl>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Edit</a>
+        }
+    </div>
 </div>
-

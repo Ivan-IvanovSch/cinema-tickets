@@ -1,31 +1,30 @@
-﻿using cinemaTickets.Models;
+using cinemaTickets.Models;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
-namespace cinemaTickets.Data
+namespace cinemaTickets.Data;
+
+public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+    : IdentityDbContext<ApplicationUser>(options)
 {
-    public class ApplicationDbContext:IdentityDbContext
+    public DbSet<Actor> Actors => Set<Actor>();
+    public DbSet<Movie> Movies => Set<Movie>();
+    public DbSet<Actor_Movie> Actors_Movies => Set<Actor_Movie>();
+    public DbSet<Cinema> Cinemas => Set<Cinema>();
+    public DbSet<Producer> Producers => Set<Producer>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        public ApplicationDbContext(DbContextOptions<ApplicationDbContext>options):base(options) { }
-        public DbSet <Actor> Actors { get; set; }
-        public DbSet<Movie> Movies { get; set; }
-        public DbSet<Actor_Movie> Actors_Movies { get; set; }
-        public DbSet<Cinema> Cinemas { get; set; }
-        public DbSet<Producer> Producers { get; set; }
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            modelBuilder.Entity<Actor_Movie>().HasKey(am => new
-            {
-                am.ActorId,
-                am.MovieId
-            });
+        base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<Actor_Movie>().HasOne(m => m.Movie).WithMany(am => am.Actors_Movies).HasForeignKey(m => m.MovieId);
-            modelBuilder.Entity<Actor_Movie>().HasOne(m => m.Actor).WithMany(am => am.Actors_Movies).HasForeignKey(m => m.ActorId);
-
-
-            base.OnModelCreating(modelBuilder);
-        }
-
+        // Share CLR properties, not a database inheritance hierarchy.
+        modelBuilder.Entity<Actor>().HasBaseType((Type?)null).ToTable("Actors");
+        modelBuilder.Entity<Producer>().HasBaseType((Type?)null).ToTable("Producers");
+        modelBuilder.Entity<Movie>().Property(m => m.Price).HasPrecision(10, 2);
+        modelBuilder.Entity<Actor_Movie>().HasKey(am => new { am.ActorId, am.MovieId });
+        modelBuilder.Entity<Actor_Movie>().HasOne(am => am.Movie)
+            .WithMany(m => m.Actors_Movies).HasForeignKey(am => am.MovieId);
+        modelBuilder.Entity<Actor_Movie>().HasOne(am => am.Actor)
+            .WithMany(a => a.Actors_Movies).HasForeignKey(am => am.ActorId);
     }
 }

@@ -1,4 +1,4 @@
-﻿namespace cinemaTickets.Data.Enums
+namespace cinemaTickets.Data.Enums
 {
     public enum MovieCategory
     {

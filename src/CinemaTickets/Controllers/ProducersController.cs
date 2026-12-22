@@ -1,73 +1,76 @@
-﻿using cinemaTickets.Data;
 using cinemaTickets.Data.Services;
 using cinemaTickets.Models;
+using cinemaTickets.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
-namespace cinemaTickets.Controllers
+namespace cinemaTickets.Controllers;
+
+public class ProducersController(IProducersService service) : Controller
 {
-    public class ProducersController : Controller
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        private readonly IProducersService _service;
-        public ProducersController(IProducersService db)
-        {
-            _service = db;
-        }
-        public async Task<IActionResult> Index()
-        {
-            var allProducers = await _service.GetAll();
-            return View(allProducers);
-        }
-        public IActionResult Create()
-        {
-            return View();
-        }
-
-        [HttpPost]
-        public IActionResult Create([Bind("FullName,ProfilePictureURL,Bio")] Producer producer)
-        {
-            if (!ModelState.IsValid)
-            {
-                return View(producer);
-            }
-            _service.Add(producer);
-            return RedirectToAction("Index");
-        }
-        public async Task<IActionResult> Details(int id)
-        {
-            var producerDetails = await _service.GetById(id);
-            if (producerDetails == null) { return NotFound(); }
-            return View(producerDetails);
-        }
-        public async Task<IActionResult> Edit(int id)
-        {
-            var producerDetails = await _service.GetById(id);
-            if (producerDetails == null) { return NotFound(); }
-            return View(producerDetails);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,FullName,ProfilePictureURL,Bio")] Producer producer)
-        {
-            if (!ModelState.IsValid)
-            {
-                return View(producer);
-            }
-            await _service.Update(id, producer);
-            return RedirectToAction("Index");
-        }
-        public async Task<IActionResult> Delete(int id)
-        {
-            var producerDetails = await _service.GetById(id);
-            if (producerDetails == null) { return NotFound(); }
-            return View(producerDetails);
-        }
-        [HttpPost, ActionName("Delete")]
-        public async Task<IActionResult> DeleteConfirmed(int id)
-        {
-
-            await _service.Delete(id);
-            return RedirectToAction("Index");
-        }
+        return View(await service.GetAllAsync(cancellationToken));
     }
+
+    public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
+    {
+        var entity = await service.GetByIdAsync(id, cancellationToken);
+        return entity is null ? NotFound() : View(entity);
+    }
+
+    [Authorize(Roles = "Admin")]
+    public IActionResult Create() => View(new ProducerFormModel());
+
+    [HttpPost, Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Create(ProducerFormModel form, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return View(form);
+
+        await service.AddAsync(ToEntity(form), cancellationToken);
+        return RedirectToAction(nameof(Index));
+    }
+
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken)
+    {
+        var entity = await service.GetByIdAsync(id, cancellationToken);
+        if (entity is null)
+            return NotFound();
+
+        ViewData["Id"] = id;
+        return View(new ProducerFormModel { FullName = entity.FullName, ProfilePictureURL = entity.ProfilePictureURL, Bio = entity.Bio });
+    }
+
+    [HttpPost, Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Edit([FromRoute] int id, ProducerFormModel form, CancellationToken cancellationToken)
+    {
+        ViewData["Id"] = id;
+        if (!ModelState.IsValid)
+            return View(form);
+
+        if (!await service.UpdateAsync(id, ToEntity(form), cancellationToken))
+            return NotFound();
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        var entity = await service.GetByIdAsync(id, cancellationToken);
+        return entity is null ? NotFound() : View(entity);
+    }
+
+    [HttpPost, ActionName("Delete"), Authorize(Roles = "Admin")]
+    public async Task<IActionResult> DeleteConfirmed([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        if (!await service.DeleteAsync(id, cancellationToken))
+            return NotFound();
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    private static Producer ToEntity(ProducerFormModel form) => new() { FullName = form.FullName, ProfilePictureURL = form.ProfilePictureURL, Bio = form.Bio };
 }

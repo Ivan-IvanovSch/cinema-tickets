@@ -1,73 +1,76 @@
-﻿using cinemaTickets.Data;
 using cinemaTickets.Data.Services;
 using cinemaTickets.Models;
+using cinemaTickets.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
-namespace cinemaTickets.Controllers
+namespace cinemaTickets.Controllers;
+
+public class CinemasController(ICinemasService service) : Controller
 {
-    public class CinemasController : Controller
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        private readonly ICinemasService _service;
-        public CinemasController(ICinemasService db)
-        {
-            _service = db;
-        }
-        public async Task<IActionResult> Index()
-        {
-            var allCinemas = await _service.GetAll();
-            return View(allCinemas);
-        }
-        public IActionResult Create()
-        {
-            return View();
-        }
-
-        [HttpPost]
-        public IActionResult Create([Bind("Logo,Name,Description")] Cinema cinema)
-        {
-            if (!ModelState.IsValid)
-            {
-                return View(cinema);
-            }
-            _service.Add(cinema);
-            return RedirectToAction("Index");
-        }
-        public async Task<IActionResult> Details(int id)
-        {
-            var cinemaDetails = await _service.GetById(id);
-            if (cinemaDetails == null) { return NotFound(); }
-            return View(cinemaDetails);
-        }
-        public async Task<IActionResult> Edit(int id)
-        {
-            var cinemaDetails = await _service.GetById(id);
-            if (cinemaDetails == null) { return NotFound(); }
-            return View(cinemaDetails);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Logo,Name,Description")] Cinema cinema)
-        {
-            if (!ModelState.IsValid)
-            {
-                return View(cinema);
-            }
-            await _service.Update(id, cinema);
-            return RedirectToAction("Index");
-        }
-        public async Task<IActionResult> Delete(int id)
-        {
-            var cinemaDetails = await _service.GetById(id);
-            if (cinemaDetails == null) { return NotFound(); }
-            return View(cinemaDetails);
-        }
-        [HttpPost, ActionName("Delete")]
-        public async Task<IActionResult> DeleteConfirmed(int id)
-        {
-
-            await _service.Delete(id);
-            return RedirectToAction("Index");
-        }
+        return View(await service.GetAllAsync(cancellationToken));
     }
+
+    public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
+    {
+        var entity = await service.GetByIdAsync(id, cancellationToken);
+        return entity is null ? NotFound() : View(entity);
+    }
+
+    [Authorize(Roles = "Admin")]
+    public IActionResult Create() => View(new CinemaFormModel());
+
+    [HttpPost, Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Create(CinemaFormModel form, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return View(form);
+
+        await service.AddAsync(ToEntity(form), cancellationToken);
+        return RedirectToAction(nameof(Index));
+    }
+
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken)
+    {
+        var entity = await service.GetByIdAsync(id, cancellationToken);
+        if (entity is null)
+            return NotFound();
+
+        ViewData["Id"] = id;
+        return View(new CinemaFormModel { Name = entity.Name, Logo = entity.Logo, Description = entity.Description });
+    }
+
+    [HttpPost, Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Edit([FromRoute] int id, CinemaFormModel form, CancellationToken cancellationToken)
+    {
+        ViewData["Id"] = id;
+        if (!ModelState.IsValid)
+            return View(form);
+
+        if (!await service.UpdateAsync(id, ToEntity(form), cancellationToken))
+            return NotFound();
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        var entity = await service.GetByIdAsync(id, cancellationToken);
+        return entity is null ? NotFound() : View(entity);
+    }
+
+    [HttpPost, ActionName("Delete"), Authorize(Roles = "Admin")]
+    public async Task<IActionResult> DeleteConfirmed([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        if (!await service.DeleteAsync(id, cancellationToken))
+            return NotFound();
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    private static Cinema ToEntity(CinemaFormModel form) => new() { Name = form.Name, Logo = form.Logo, Description = form.Description };
 }

@@ -1,0 +1,10 @@
+@model Movie
+@{
+    ViewData["Title"] = "Delete movie";
+}
+<h1>Delete @Model.Name?</h1>
+<p>This removes the movie and its actor associations.</p>
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">Confirm deletion</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+</form>
