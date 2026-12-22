@@ -50,7 +50,13 @@ namespace cinemaTickets.Data.Services
 
         public async Task<Movie> GetById(int id)
         {
-            var movie = await _db.Movies.FirstOrDefaultAsync(x => x.Id == id);
+            var movie = await _db.Movies
+                .Include(m => m.Cinema)
+                .Include(m => m.Producer)
+                .Include(m => m.Actors_Movies)
+                    .ThenInclude(am => am.Actor)
+                .FirstOrDefaultAsync(m => m.Id == id);
+
             return movie;
         }
 
